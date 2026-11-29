@@ -1,0 +1,64 @@
+{
+  "meta": {
+    "entities": [
+      "card",
+      "cvv"
+    ],
+    "scenarios": [
+      "checksum_invalid",
+      "invalid_prefix",
+      "long_length",
+      "no_context",
+      "obfuscation",
+      "short_length",
+      "wrong_length"
+    ],
+    "count": 7,
+    "seed": 20260421,
+    "synthetic": true
+  },
+  "records": [
+    {
+      "entity": "card",
+      "scenario": "checksum_invalid",
+      "value": "4276 1234 5678 9011",
+      "context": "Платёжная ведомость Аксенова Лимитед от 30.04.2025. Номер карты получателя: 4276 1234 5678 9011."
+    },
+    {
+      "entity": "card",
+      "scenario": "invalid_prefix",
+      "value": "3276123456789016",
+      "context": "Платёжная ведомость ЗАО «Фокина, Гордеев и Логинова» от 15.08.2025. Номер карты получателя: 3276123456789016."
+    },
+    {
+      "entity": "card",
+      "scenario": "wrong_length",
+      "value": "4276 1234 5678 901",
+      "context": "Платёжная ведомость Бургер Рус (Burger King) от 21.05.2026. Номер карты получателя: 4276 1234 5678 901."
+    },
+    {
+      "entity": "card",
+      "scenario": "obfuscation",
+      "value": "4276 1234 5678 90X1",
+      "context": "Платёжная ведомость Некрасов Лтд от 05.06.2025. Номер карты получателя: 4276 1234 5678 90X1."
+    },
+    {
+      "entity": "cvv",
+      "scenario": "no_context",
+      "value": "123",
+      "context": "Платёжная операция от 15.06.2025. Данные для подтверждения: 123."
+    },
+    {
+      "entity": "cvv",
+      "scenario": "short_length",
+      "value": "CVV 12",
+      "context": "Платёжная операция от 19.11.2025. Данные для подтверждения: CVV 12."
+    },
+    {
+      "entity": "cvv",
+      "scenario": "long_length",
+      "value": "CVV 1234",
+      "context": "Платёжная операция от 15.10.2025. Данные для подтверждения: CVV 1234."
+    }
+  ]
+}

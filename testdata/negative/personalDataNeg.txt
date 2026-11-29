@@ -1,0 +1,52 @@
+# file: personalDataNeg.txt
+# entities: email, inn, oms, passport, phone, snils
+# scenarios: checksum_invalid, double_at, forbidden_series, missing_at, missing_zone, no_prefix, obfuscation, short_length, wrong_length, wrong_prefix
+# count: 16; seed: 20260421; synthetic: True
+
+# record: 1; entity: passport; scenario: forbidden_series
+Кадровая служба: анкета сотрудника Шилова Регина Леоновна от 27.05.2025. Паспорт РФ: 0000 123456. Организация: ОАО «Горбачева, Селезнев и Крылова».
+
+# record: 2; entity: passport; scenario: forbidden_series
+Кадровая служба: анкета сотрудника Венедикт Антонович Мухин от 13.08.2026. Паспорт РФ: 9999 654321. Организация: ООО «Никифорова».
+
+# record: 3; entity: passport; scenario: wrong_length
+Кадровая служба: анкета сотрудника Трофимов Силантий Ермилович от 06.04.2025. Паспорт РФ: 5024 12345. Организация: Брагина Инк.
+
+# record: 4; entity: passport; scenario: obfuscation
+Кадровая служба: анкета сотрудника Киселев Варфоломей Гавриилович от 01.12.2025. Паспорт РФ: 5024 12345X. Организация: ОАО «Лапина Антонов».
+
+# record: 5; entity: snils; scenario: checksum_invalid
+Расчёт страховых взносов, сотрудник Блинова Акулина Игоревна. СНИЛС: 112-233-445 00. Дата: 26.12.2025.
+
+# record: 6; entity: snils; scenario: checksum_invalid
+Расчёт страховых взносов, сотрудник Рогов Куприян Ермилович. СНИЛС: 11223344596. Дата: 06.08.2025.
+
+# record: 7; entity: inn; scenario: checksum_invalid
+Договор с контрагентом РАО «Исаева» от 22.08.2025. ИНН физ. лица: 500100732250.
+
+# record: 8; entity: inn; scenario: wrong_length
+Договор с контрагентом РАО «Ершова-Сысоева» от 14.05.2025. ИНН физ. лица: 50010073225.
+
+# record: 9; entity: oms; scenario: checksum_invalid
+Заявление на оформление полиса ОМС, сотрудник Мясникова Тамара Робертовна. Номер полиса: 7721950097000010.
+
+# record: 10; entity: oms; scenario: wrong_length
+Заявление на оформление полиса ОМС, сотрудник Воронов Добромысл Валерьянович. Номер полиса: 772195009700001.
+
+# record: 11; entity: phone; scenario: no_prefix
+Контактные данные сотрудника Эраст Власович Капустин: телефон 123-456-78-90. Дата обновления: 24.05.2025.
+
+# record: 12; entity: phone; scenario: wrong_prefix
+Контактные данные сотрудника Фадеева Александра Яковлевна: телефон +8 (912) 345-67-89. Дата обновления: 22.12.2024.
+
+# record: 13; entity: phone; scenario: short_length
+Контактные данные сотрудника Архипова Вера Михайловна: телефон +7 (912) 345-67-8. Дата обновления: 23.04.2025.
+
+# record: 14; entity: email; scenario: missing_at
+Уведомление для сотрудника Мартын Бориславович Никонов отправлено на адрес user.example.ru. Дата: 17.11.2025.
+
+# record: 15; entity: email; scenario: double_at
+Уведомление для сотрудника Ипатий Яковлевич Лукин отправлено на адрес user@@example.ru. Дата: 15.10.2026.
+
+# record: 16; entity: email; scenario: missing_zone
+Уведомление для сотрудника Харитонов Константин Юлианович отправлено на адрес user@example. Дата: 24.06.2025.
