@@ -1,11 +1,14 @@
-from .analyzer import Candidate, Finding, Rule, analyze, compile_rules, load_rules, scan
+from .analyzer import Analyzer, Candidate, Finding, Rule, load_rules
+from .dlp import DLP
+from .validator import VALIDATOR_NAMES, Validator
 
 __all__ = [
+    "Analyzer",
     "Candidate",
+    "DLP",
     "Finding",
     "Rule",
-    "analyze",
-    "compile_rules",
+    "VALIDATOR_NAMES",
+    "Validator",
     "load_rules",
-    "scan",
 ]
