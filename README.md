@@ -1,93 +1,204 @@
-# DLP
+# DLP — инспекция контента на основе RegEx-правил и валидации
 
+Python-библиотека и CLI-инструмент для обнаружения синтетически сгенерированных персональных данных, платёжных реквизитов и учётных данных в текстовом потоке. Двухступенчатый конвейер: RegEx-анализатор извлекает кандидатов, математический валидатор отсеивает ложные срабатывания.
 
-
-## Getting started
-
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
-
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
-## Add your files
-
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+## Архитектура
 
 ```
-cd existing_repo
-git remote add origin https://gitlab.com/sliomq/dlp.git
-git branch -M main
-git push -uf origin main
+┌─────────────────────────────────────────────────┐
+│                   DLP (конвейер)                 │
+│  ┌──────────────┐     ┌──────────────────────┐  │
+│  │   Analyzer   │────▶│     Validator        │  │
+│  │  (RegEx-1 ур.)│     │  (валидация-2 ур.)   │  │
+│  └──────────────┘     └──────────────────────┘  │
+│       │                       │                  │
+│       ▼                       ▼                  │
+│  Candidate              Finding                  │
+│  (структурное          (подтверждённая           │
+│   совпадение)           сущность)                │
+└─────────────────────────────────────────────────┘
 ```
 
-## Integrate with your tools
+## Структура проекта
 
-* [Set up project integrations](https://gitlab.com/sliomq/dlp/-/settings/integrations)
+```
+dlp/
+├── src/
+│   ├── __init__.py          # публичный API пакета
+│   ├── analyzer.py          # Analyzer, Candidate, Rule, Finding
+│   ├── validator.py         # Validator, VALIDATOR_NAMES
+│   ├── dlp.py               # DLP (конвейер)
+│   ├── rules.yml            # реестр правил
+│   └── main.py              # CLI: потоковая инспекция stdin
+├── tests/
+│   ├── conftest.py
+│   ├── test_rules_scan.py   # 4 параметризованных теста
+│   └── test_rules/
+│       ├── __main__.py      # точка входа генератора
+│       ├── config.py        # типы, настройки, шаблоны
+│       ├── checksums.py     # функции контрольных сумм
+│       ├── values.py        # фабрики и операции
+│       ├── specs.py         # ENTITY_SPECS
+│       ├── dataset.py       # build_records
+│       ├── writers.py       # .txt/.csv/.json/.docx
+│       └── generator.py     # generate() + CLI
+├── testdata/
+│   ├── positive/            # валидные данные (4 категории × 4 формата)
+│   └── negative/            # невалидные данные (4 категории × 4 формата)
+├── requirements.txt
+├── .gitignore
+└── README.md
+```
 
-## Collaborate with your team
+## Зависимости
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+```
+faker>=30.0.0      # генерация синтетических данных
+python-docx>=1.1.0 # запись .docx
+pytest>=8.0.0      # тестирование
+PyYAML>=6.0        # парсинг rules.yml
+```
 
-## Test and Deploy
+## Форматы выходных данных
 
-Use the built-in continuous integration in GitLab.
+Каждый файл содержит метаданные в заголовке (`.txt`) или в структуре JSON:
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
+- **entities** — перечень обнаруживаемых сущностей
+- **scenarios** — перечень сценариев
+- **count** — количество записей
+- **seed** — сид генератора
+- **synthetic** — признак синтетических данных
 
-***
+## Быстрый старт
 
-# Editing this README
+```bash
+cd dlp
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+# 1. Сгенерировать тестовые данные
+python -m tests.test_rules
 
-## Suggestions for a good README
+# 2. Проверить инспекцию на файле
+cat testdata/positive/personalData.txt | python -m src.main
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+# 3. JSON-вывод
+cat testdata/positive/payment.txt | python -m src.main --json
 
-## Name
-Choose a self-explaining name for your project.
+# 4. Завершить после чтения всего потока
+cat testdata/positive/personalData.txt | python -m src.main --stop-on-eof
+```
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+## Пакет `src` — конвейер инспекции
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+| Модуль | Назначение |
+|--------|------------|
+| `analyzer.py` | Загрузка правил из `rules.yml`, компиляция RegEx, поиск кандидатов (`Analyzer.scan()`) |
+| `validator.py` | Математические и контекстные проверки кандидатов (`Validator.validate()`) |
+| `dlp.py` | Объединение анализатора и валидатора в единый конвейер (`DLP.inspect()`) |
+| `rules.yml` | Реестр RegEx-правил: имя, категория, сущность, шаблон, имя валидатора |
+| `main.py` | CLI: непрерывная потоковая инспекция из stdin |
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+### API
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+```python
+from src.dlp import DLP
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+dlp = DLP()
+findings = dlp.inspect("СНИЛС: 112-233-445 95")
+# [Finding(rule='snils', category='personalData', entity='СНИЛС',
+#          value='112-233-445 95', start=7, end=21)]
+```
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+Зависимости подменяемы — упрощает модульное тестирование отдельных уровней:
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+```python
+from src.dlp import DLP
+from src.analyzer import Analyzer
+from src.validator import Validator
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+dlp = DLP(analyzer=Analyzer(rules), validator=Validator())
+```
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+## Пакет `tests/test_rules` — генератор тестовых данных
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+Декларативный генератор синтетических записей с детерминированным сидом (`seed=20260421`).
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+### Модули
 
-## License
-For open source projects, say how it is licensed.
+| Модуль | Назначение |
+|--------|------------|
+| `config.py` | Настройки, типы (`Record`, `EntitySpec`, `Variant`), шаблоны контекста |
+| `checksums.py` | Функции расчёта контрольных сумм (Лун, Mod101, Mod11, Mod10) |
+| `values.py` | Фабрики базовых значений и операции трансформации |
+| `specs.py` | `ENTITY_SPECS` — декларативное описание позитивных/негативных сценариев |
+| `dataset.py` | Сборка записей (`build_records`), формирование смешанных документов |
+| `writers.py` | Запись в `.txt`, `.csv`, `.json`, `.docx` с метаданными |
+| `generator.py` | Точка входа: `generate()` + CLI-обёртка |
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+### Запуск генератора
+
+```bash
+python -m tests.test_rules --output testdata --seed 20260421
+```
+
+Результат — 4 категории × 2 полярности × 4 формата = 32 файла в `testdata/positive/` и `testdata/negative/`.
+
+## Тесты
+
+Четыре параметризованных теста через `pytest.mark.parametrize`:
+
+| Тест | Проверяет |
+|------|-----------|
+| `test_positive_cases_are_detected_by_pipeline` | Позитивные кейсы проходят полный конвейер |
+| `test_negative_cases_are_rejected_by_pipeline` | Негативные кейсы отбрасываются конвейером |
+| `test_analyzer_finds_patterns_in_positive_cases` | Регекс-анализатор находит кандидатов в позитивных |
+| `test_analyzer_finds_patterns_in_negative_cases` | Анализатор либо не находит, либо даёт кандидата на отсев |
+
+```bash
+pytest tests/test_rules_scan.py -v
+```
+
+## Реестр правил (`src/rules.yml`)
+
+10 правил, охватывающих 3 категории:
+
+### personalData
+
+| Сущность | Шаблон | Валидатор |
+|----------|--------|-----------|
+| Паспорт РФ | 10 цифр, серия 4 (2+2), номер 6 | `validate_passport` — серия ≠ 0000/9999 |
+| СНИЛС | XXX-XXX-XXX YY | `validate_snils` — модуль 101, веса 9…1 |
+| ИНН физ. лица | 12 цифр | `validate_inn` — две контрольные цифры, модуль 11 |
+| Полис ОМС | 16 цифр | `validate_oms` — Mod10 ISO/HL7 27931:2009 |
+| Телефон | +7/8 + 10 цифр | `validate_phone` — префикс +8 отклоняется |
+| E-mail | local@domain.tld | `validate_email` — полный формат, 2-6 букв зона |
+
+### payment
+
+| Сущность | Шаблон | Валидатор |
+|----------|--------|-----------|
+| Банковская карта | 16 цифр, префикс 4/5/6 | `validate_card` — алгоритм Луна |
+| CVV/CVC | 3 цифры с маркером | `validate_cvv` — контекстный маркер обязателен |
+
+### credentials
+
+| Сущность | Шаблон | Валидатор |
+|----------|--------|-----------|
+| API-ключ | sk_/pk_ + 29+ символов | `validate_api_key` — без пробелов |
+| Пароль | password/pwd/пароль + 8+ символов | `validate_password` — контекстный маркер обязателен |
+
+## Негативные сценарии
+
+| Категория | Примеры |
+|-----------|---------|
+| passport | Запрещённые серии (0000, 9999), неверная длина, обфускация |
+| snils | Неверная контрольная сумма, все нули |
+| inn | Неверная контрольная сумма, неверная длина |
+| oms | Неверная контрольная сумма, неверная длина |
+| phone | Отсутствие префикса, +8, короткая длина, обфускация |
+| email | Отсутствие @, двойной @, нет зоны, пустая локальная часть |
+| card | Неверная контрольная сумма, неверный префикс, обфускация |
+| cvv | Отсутствие контекстного маркера, неверная длина |
+| api_key | Короткая длина, неверный префикс, пробелы |
+| password | Отсутствие контекста, короткая длина, неверный маркер |
