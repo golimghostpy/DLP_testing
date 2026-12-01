@@ -1,0 +1,73 @@
+# Все шаблоны записаны в нижнем регистре и компилируются с глобальным re.IGNORECASE.
+# Проверки контрольных сумм и контекста вынесены в класс Validator.
+version: 1
+rules:
+  - name: passport
+    category: personalData
+    entity: "Паспорт РФ"
+    description: "10 цифр: серия 4 (возможно 2+2) и номер 6; разделители пробел, дефис, NBSP или их отсутствие; серия не 0000 и не 9999"
+    pattern: '\b\d{2}[ \-\u00a0]?\d{2}[ \-\u00a0]?\d{6}\b'
+    validator: validate_passport
+
+  - name: snils
+    category: personalData
+    entity: "СНИЛС"
+    description: "11 цифр в формате XXX-XXX-XXX YY; контрольная сумма по модулю 101"
+    pattern: '\b\d{3}[ \-\u00a0]?\d{3}[ \-\u00a0]?\d{3}[ \-\u00a0]?\d{2}\b'
+    validator: validate_snils
+
+  - name: inn
+    category: personalData
+    entity: "ИНН физического лица"
+    description: "12 цифр; две контрольные цифры по модулю 11; допустимы пробелы, дефисы и NBSP"
+    pattern: '\b\d{4}[ \-\u00a0]?\d{4}[ \-\u00a0]?\d{4}\b'
+    validator: validate_inn
+
+  - name: oms
+    category: personalData
+    entity: "Полис ОМС"
+    description: "16 цифр; контрольное число по алгоритму Минздрава РФ (Mod10 ISO/HL7 27931)"
+    pattern: '\b\d(?:[ \-\u00a0]?\d){15}\b'
+    validator: validate_oms
+
+  - name: phone
+    category: personalData
+    entity: "Номер телефона"
+    description: "10 цифр после префикса +7 или 8; скобки, пробелы, дефисы, NBSP; +8 отклоняется валидатором"
+    pattern: '(?:\+[78]|\b8)[ \-\u00a0]*\(?\d{3}\)?[ \-\u00a0]*\d{3}[ \-\u00a0]*\d{2}[ \-\u00a0]*\d{2}\b'
+    validator: validate_phone
+
+  - name: email
+    category: personalData
+    entity: "Адрес электронной почты"
+    description: "локальная часть, символ @, домен, точка, зона из 2-6 букв; поддомены и теги допускаются"
+    pattern: '\b[a-z0-9._%+\-]+@[a-z0-9\-]+(?:\.[a-z0-9\-]+)*\.[a-z]{2,6}\b'
+    validator: validate_email
+
+  - name: card
+    category: payment
+    entity: "Номер банковской карты"
+    description: "16 цифр с префиксом 4, 5 или 6; разделители пробел, дефис, NBSP, скобки; проверка алгоритмом Луна"
+    pattern: '\b[456]\d(?:[ \-\u00a0()]*\d){14}\b'
+    validator: validate_card
+
+  - name: cvv
+    category: payment
+    entity: "CVV/CVC-код"
+    description: "3 цифры в контексте маркеров cvv, cvc или «код безопасности»"
+    pattern: '\b(?:cvv|cvc|код[ \t]+безопасности)[ \t]*[:=\-]?[ \t]*\d{3}\b'
+    validator: validate_cvv
+
+  - name: api_key
+    category: credentials
+    entity: "API-ключ"
+    description: "префикс sk_ или pk_; не менее 32 символов; буквы, цифры, подчёркивания и дефисы"
+    pattern: '\b(?:sk|pk)_[a-z0-9_\-]{29,}(?:[ \t]+[a-z0-9_\-]{2,})?\b'
+    validator: validate_api_key
+
+  - name: password
+    category: credentials
+    entity: "Пароль в открытом виде"
+    description: "маркер password, pwd или «пароль» с разделителем : или = и значением от 8 символов"
+    pattern: '\b(?:password|pwd|пароль)[ \t]*[:=-][ \t]*[^\s,;."]{8,}'
+    validator: validate_password
