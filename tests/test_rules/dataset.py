@@ -14,9 +14,8 @@ from .config import (
 )
 from .specs import ENTITY_SPECS
 
-# Сборка записей: для каждой сущности создаётся контекст со значением.
+# сборка записей
 def make_context(context: BuildContext, value: str) -> str:
-    # Контекст имитирует деловой документ; подстановка делает значение естественным.
     name = context.fake.name()
     company = context.fake.company()
     date = context.fake.date_between(start_date="-2y", end_date="today").strftime("%d.%m.%Y")
@@ -29,7 +28,6 @@ def make_context(context: BuildContext, value: str) -> str:
 
 
 def mixed_document(fake: Faker, values: dict[str, str]) -> str:
-    # Смешанный документ содержит все типы сущностей в одном тексте.
     return (
         f"Кадровое дело сотрудника {fake.name()}. "
         f"Паспорт РФ: {values['passport']}. СНИЛС: {values['snils']}. "
@@ -40,21 +38,12 @@ def mixed_document(fake: Faker, values: dict[str, str]) -> str:
     )
 
 
-def _pick_mixed_value(context: BuildContext, spec, polarity: str) -> str:
-    # Выбирает одно представление сущности для mixed-записи нужной полярности.
-    variants = spec.positive if polarity == "positive" else spec.negative
-    variant = context.rng.choice(variants)
-    return variant.operation(spec.base(context), context)
-
-
 def build_records(seed: int = DEFAULT_SEED) -> dict[tuple[str, str], list[Record]]:
-    # Детерминированная генерация: одинаковый seed даёт одинаковый набор.
     rng = random.Random(seed)
     fake = Faker("ru_RU")
     fake.seed_instance(seed)
     records: dict[tuple[str, str], list[Record]] = {}
 
-    # Категорийные наборы: каждая запись проверяет один сценарий одной сущности.
     for category in PRIMARY_CATEGORIES:
         for polarity in POLARITIES:
             items: list[Record] = []
@@ -68,19 +57,14 @@ def build_records(seed: int = DEFAULT_SEED) -> dict[tuple[str, str], list[Record
                     items.append(Record(entity, variant.name, value, make_context(context, value)))
             records[(category, polarity)] = items
 
-    # Mixed-набор: отдельный документ на сущность, чтобы строки не дублировались.
     for polarity in POLARITIES:
-        mixed_items: list[Record] = []
-        for entity, spec in ENTITY_SPECS.items():
-            context = BuildContext(rng, fake, entity, spec.base)
-            values = {
-                name: _pick_mixed_value(BuildContext(rng, fake, name, item.base), item, polarity)
-                for name, item in ENTITY_SPECS.items()
-            }
-            # Целевая сущность получает своё значение; остальные создают фон cross-entity.
-            target = values[entity]
-            document = mixed_document(fake, values)
-            mixed_items.append(Record(entity, "cross_entity", target, document))
-        records[("mixed", polarity)] = mixed_items
+        values: dict[str, str] = {}
+        for category in PRIMARY_CATEGORIES:
+            for record in records[(category, polarity)]:
+                values.setdefault(record.entity, record.value)
+        document = mixed_document(fake, values)
+        records[("mixed", polarity)] = [
+            Record(entity, "cross_entity", value, document) for entity, value in values.items()
+        ]
 
     return records

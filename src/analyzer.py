@@ -6,11 +6,13 @@ from pathlib import Path
 
 import yaml
 
+from .validator import VALIDATOR_NAMES
+
 # Реестр правил хранится рядом с модулем, чтобы путь не зависел от каталога запуска.
 RULES_PATH = Path(__file__).with_name("rules.yml")
 
 
-# Rule — описание одного правила из YAML.
+# Rule — описание одного правила из YAML: шаблон и имя валидатора.
 @dataclass(frozen=True)
 class Rule:
     name: str
@@ -18,9 +20,10 @@ class Rule:
     entity: str
     description: str
     pattern: str
+    validator: str
 
 
-# Finding — сущность, обнаруженная RegEx-анализатором.
+# Finding — подтверждённая сущность, то есть кандидат, прошедший валидацию.
 @dataclass(frozen=True)
 class Finding:
     rule: str
@@ -31,7 +34,7 @@ class Finding:
     end: int
 
 
-# Candidate — структурное совпадение RegEx.
+# Candidate — структурное совпадение, которое ещё не проверено семантически.
 @dataclass(frozen=True)
 class Candidate:
     rule: Rule
@@ -40,7 +43,7 @@ class Candidate:
     end: int
 
 
-# Анализатор: поиск сущностей по скомпилированным RegEx.
+# Первый уровень инспекции: поиск кандидатов по скомпилированным RegEx.
 class Analyzer:
     # Единый флаг для всех правил: шаблоны пишутся в нижнем регистре.
     GLOBAL_FLAGS = re.IGNORECASE
@@ -58,6 +61,9 @@ class Analyzer:
         entries = payload["rules"] if isinstance(payload, dict) else payload
         rules: list[Rule] = []
         for entry in entries:
+            # Проверка на этапе загрузки не даёт реестру ссылаться на несуществующий валидатор.
+            if entry["validator"] not in VALIDATOR_NAMES:
+                raise ValueError(f"{entry['name']}: неизвестный валидатор {entry['validator']}")
             rules.append(
                 Rule(
                     name=entry["name"],
@@ -65,11 +71,13 @@ class Analyzer:
                     entity=entry["entity"],
                     description=entry.get("description", ""),
                     pattern=entry["pattern"],
+                    validator=entry["validator"],
                 )
             )
         return rules
 
     def scan(self, text: str) -> list[Candidate]:
+        # Только поиск совпадений; контрольные суммы и контекст проверяет Validator.
         candidates = [
             Candidate(rule=rule, value=match.group(0), start=match.start(), end=match.end())
             for rule, regex in self.compiled
