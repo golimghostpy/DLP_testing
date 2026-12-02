@@ -3,7 +3,6 @@ from __future__ import annotations
 import re
 import string
 
-from .checksums import inn_check_digits, luhn_check_digit, oms_check_digit, snils_check_digits
 from .config import (
     API_PREFIXES,
     CARD_PREFIXES,
@@ -14,12 +13,14 @@ from .config import (
     Operation,
 )
 
-# вспомогательные функции
+# Вспомогательные функции: нормализация, разбиение и генерация токенов.
 def digits_only(value: str) -> str:
+    # Оставляет только цифры — удобно для перестановки разделителей.
     return "".join(char for char in value if char.isdigit())
 
 
 def split_groups(value: str, sizes: tuple[int, ...]) -> list[str]:
+    # Разбивает строку на группы фиксированных размеров.
     parts: list[str] = []
     position = 0
     for size in sizes:
@@ -31,18 +32,17 @@ def split_groups(value: str, sizes: tuple[int, ...]) -> list[str]:
 
 
 def grouped(value: str, sizes: tuple[int, ...], separator: str) -> str:
+    # Собирает группы обратно с выбранным разделителем.
     return separator.join(split_groups(value, sizes))
 
 
-def increment_digit(digit: str) -> str:
-    return str((int(digit) + 1) % 10)
-
-
 def last_digit_index(value: str) -> int:
+    # Нужен для негативных трансформаций: укорачивание/обфускация последней цифры.
     return max(index for index, char in enumerate(value) if char.isdigit())
 
 
 def compose(*operations: Operation) -> Operation:
+    # Композиция операций позволяет строить сложные сценарии из простых.
     def apply(value: str, context: BuildContext) -> str:
         for operation in operations:
             value = operation(value, context)
@@ -52,6 +52,7 @@ def compose(*operations: Operation) -> Operation:
 
 
 def api_token(context: BuildContext, length: int) -> str:
+    # Генерирует токен фиксированной длины из букв и цифр.
     return context.fake.bothify(
         text="?" * length,
         letters=string.ascii_letters + string.digits,
@@ -59,6 +60,7 @@ def api_token(context: BuildContext, length: int) -> str:
 
 
 def local_part(context: BuildContext) -> str:
+    # Локальная часть email ограничена безопасным набором символов.
     allowed = string.ascii_lowercase + "0123456789._"
     value = "".join(char for char in context.fake.user_name().lower() if char in allowed)
     return value or "user"
@@ -71,18 +73,18 @@ def new_passport(context: BuildContext) -> str:
 
 
 def new_snils(context: BuildContext) -> str:
-    base = f"{context.rng.randint(1, 9)}{context.fake.numerify('########')}"
-    return f"{base[:3]}-{base[3:6]}-{base[6:]} {snils_check_digits(base)}"
+    digits = f"{context.rng.randint(1, 9)}{context.fake.numerify('##########')}"
+    return f"{digits[:3]}-{digits[3:6]}-{digits[6:9]} {digits[9:]}"
 
 
 def new_inn(context: BuildContext) -> str:
-    base = f"{context.rng.choice(('50', '77', '01', '23'))}{context.fake.numerify('########')}"
-    return base + inn_check_digits(base)
+    digits = f"{context.rng.choice(('50', '77', '01', '23'))}{context.fake.numerify('##########')}"
+    return digits
 
 
 def new_oms(context: BuildContext) -> str:
-    base = f"{context.rng.randint(1, 9)}{context.fake.numerify('##############')}"
-    return base + oms_check_digit(base)
+    digits = f"{context.rng.randint(1, 9)}{context.fake.numerify('###############')}"
+    return digits
 
 
 def new_phone(context: BuildContext) -> str:
@@ -96,8 +98,8 @@ def new_email(context: BuildContext) -> str:
 
 
 def new_card(context: BuildContext) -> str:
-    base = context.rng.choice(CARD_PREFIXES) + context.fake.numerify("##############")
-    return grouped(base + luhn_check_digit(base), (4, 4, 4, 4), " ")
+    base = context.rng.choice(CARD_PREFIXES) + context.fake.numerify("###############")
+    return grouped(base, (4, 4, 4, 4), " ")
 
 
 def new_cvv(context: BuildContext) -> str:
@@ -175,18 +177,9 @@ def passport_boundary(value: str, context: BuildContext) -> str:
     return f"{series} {context.fake.numerify('######')}"
 
 
-def forbidden_passport(value: str, context: BuildContext, *, series: str) -> str:
-    return f"{series} {digits_only(value)[4:]}"
-
-
 def drop_last_digit(value: str, context: BuildContext) -> str:
     index = last_digit_index(value)
     return value[:index] + value[index + 1 :]
-
-
-def wrong_checksum(value: str, context: BuildContext) -> str:
-    index = last_digit_index(value)
-    return value[:index] + increment_digit(value[index]) + value[index + 1 :]
 
 
 def obfuscate(value: str, context: BuildContext, *, position: int, char: str) -> str:
@@ -197,17 +190,12 @@ def obfuscate(value: str, context: BuildContext, *, position: int, char: str) ->
 
 
 def snils_boundary(value: str, context: BuildContext) -> str:
-    base = "001" + context.fake.numerify("######")
-    return base + snils_check_digits(base)
-
-
-def all_zero_snils(value: str, context: BuildContext) -> str:
-    return "0" * 11
+    base = "001" + context.fake.numerify("########")
+    return f"{base[:3]}-{base[3:6]}-{base[6:9]} {base[9:]}"
 
 
 def inn_boundary(value: str, context: BuildContext) -> str:
-    base = "01" + context.fake.numerify("########")
-    return base + inn_check_digits(base)
+    return "01" + context.fake.numerify("##########")
 
 
 def phone_format(value: str, context: BuildContext, *, pattern: str) -> str:
@@ -297,13 +285,13 @@ def bare_digits(value: str, context: BuildContext) -> str:
 
 
 def card_invalid_prefix(value: str, context: BuildContext) -> str:
-    base = "3" + context.fake.numerify("##############")
-    return grouped(base + luhn_check_digit(base), (4, 4, 4, 4), " ")
+    base = "3" + context.fake.numerify("###############")
+    return grouped(base, (4, 4, 4, 4), " ")
 
 
 def card_grouped_short(value: str, context: BuildContext) -> str:
-    base = context.rng.choice(CARD_PREFIXES) + context.fake.numerify("#############")
-    return grouped(base + luhn_check_digit(base), (4, 6, 5), "-")
+    base = context.rng.choice(CARD_PREFIXES) + context.fake.numerify("##############")
+    return grouped(base, (4, 6, 5), "-")
 
 
 def api_parts(value: str) -> tuple[str, str]:

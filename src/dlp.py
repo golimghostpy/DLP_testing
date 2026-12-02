@@ -1,27 +1,21 @@
 from __future__ import annotations
 
 from .analyzer import Analyzer, Candidate, Finding, Rule
-from .validator import Validator
 
 
-# Класс-модуль: объединяет анализатор и валидатор в единый конвейер инспекции.
+# Класс-модуль: единый интерфейс инспекции на базе RegEx-анализатора.
 class DLP:
-    def __init__(self, analyzer: Analyzer | None = None, validator: Validator | None = None) -> None:
-        # Зависимости можно подменить, что упрощает тестирование отдельных уровней.
+    def __init__(self, analyzer: Analyzer | None = None) -> None:
         self.analyzer = analyzer if analyzer is not None else Analyzer()
-        self.validator = validator if validator is not None else Validator()
 
     @classmethod
     def from_rules(cls, rules: list[Rule]) -> "DLP":
-        # Сборка инспекции из уже загруженного реестра правил.
         return cls(Analyzer(rules))
 
     def scan(self, text: str) -> list[Candidate]:
-        # Публичный доступ к кандидатам нужен тестам поиска паттернов.
         return self.analyzer.scan(text)
 
     def inspect(self, text: str) -> list[Finding]:
-        # Кандидат становится находкой только после успешной валидации.
         return [
             Finding(
                 rule=candidate.rule.name,
@@ -32,5 +26,4 @@ class DLP:
                 end=candidate.end,
             )
             for candidate in self.scan(text)
-            if self.validator.validate(candidate.rule.validator, candidate.value)
         ]

@@ -2,3 +2,4 @@ faker>=30.0.0
 python-docx>=1.1.0
 pytest>=8.0.0
 PyYAML>=6.0
+allure-pytest>=2.13.0
