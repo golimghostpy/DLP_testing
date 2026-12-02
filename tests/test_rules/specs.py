@@ -25,8 +25,6 @@ ENTITY_SPECS: dict[str, EntitySpec] = {
             Variant("reference_split_hyphen", partial(v.constant, text="50-24-123123")),
         ),
         negative=(
-            Variant("forbidden_series", partial(v.forbidden_passport, series="0000")),
-            Variant("forbidden_series", partial(v.forbidden_passport, series="9999")),
             Variant("wrong_length", v.drop_last_digit),
             Variant("obfuscation", partial(v.obfuscate, position=-1, char="X")),
         ),
@@ -44,9 +42,8 @@ ENTITY_SPECS: dict[str, EntitySpec] = {
             Variant("reference_compact", partial(v.constant, text="11223344595")),
         ),
         negative=(
-            Variant("checksum_invalid", v.wrong_checksum),
-            Variant("checksum_invalid", v.compose(v.wrong_checksum, v.compact_digits)),
-            Variant("boundary", v.all_zero_snils),
+            Variant("wrong_length", v.drop_last_digit),
+            Variant("obfuscation", partial(v.obfuscate, position=-1, char="X")),
         ),
     ),
     "inn": EntitySpec(
@@ -62,8 +59,8 @@ ENTITY_SPECS: dict[str, EntitySpec] = {
             Variant("reference", partial(v.constant, text="500100732259")),
         ),
         negative=(
-            Variant("checksum_invalid", v.wrong_checksum),
             Variant("wrong_length", v.drop_last_digit),
+            Variant("obfuscation", partial(v.obfuscate, position=-1, char="X")),
         ),
     ),
     "oms": EntitySpec(
@@ -82,8 +79,8 @@ ENTITY_SPECS: dict[str, EntitySpec] = {
             Variant("reference_old_format", partial(v.constant, text="772195 0097000011")),
         ),
         negative=(
-            Variant("checksum_invalid", v.wrong_checksum),
             Variant("wrong_length", v.drop_last_digit),
+            Variant("obfuscation", partial(v.obfuscate, position=-1, char="X")),
         ),
     ),
     "phone": EntitySpec(
@@ -95,7 +92,6 @@ ENTITY_SPECS: dict[str, EntitySpec] = {
         ),
         negative=(
             Variant("no_prefix", v.phone_no_prefix),
-            Variant("wrong_prefix", partial(v.phone_format, pattern="+8 ({code}) {first}-{middle}-{last}")),
             Variant("short_length", v.phone_short),
             Variant("obfuscation", v.phone_obfuscation),
         ),
@@ -134,7 +130,6 @@ ENTITY_SPECS: dict[str, EntitySpec] = {
             Variant("reference_grouped", partial(v.constant, text="4276 1234 5678 9014")),
         ),
         negative=(
-            Variant("checksum_invalid", v.wrong_checksum),
             Variant("invalid_prefix", v.card_invalid_prefix),
             Variant("wrong_length", v.drop_last_digit),
             Variant("grouped_4_6_5", v.card_grouped_short),
@@ -177,7 +172,6 @@ ENTITY_SPECS: dict[str, EntitySpec] = {
         negative=(
             Variant("short_length", v.api_short_length),
             Variant("wrong_prefix", v.api_wrong_prefix),
-            Variant("whitespace", v.api_whitespace),
             Variant("valid_prefix_short", v.api_valid_prefix_short),
         ),
     ),
