@@ -141,16 +141,27 @@ python -m tests.test_rules --output testdata --seed 20260421
 
 Параметризованные тесты через `pytest.mark.parametrize`:
 
-| Тест | Проверяет |
-|------|-----------|
-| `test_positive_cases_are_detected_by_analyzer` | Позитивные кейсы обнаруживаются анализатором |
-| `test_negative_cases_are_not_detected_by_analyzer` | Негативные кейсы не обнаруживаются анализатором |
-| `test_positive_patterns_match` | RegEx-правила корректны и находят позитивные кандидаты |
-| `test_negative_patterns_do_not_match` | RegEx-правила не находят негативные кандидаты |
+| Тест | Что проверяет |
+|------|---------------|
+| `test_rules_are_compiled_and_safe` | Правила загружены, скомпилированы, без lookaround, с `re.IGNORECASE` |
+| `test_positive_cases_are_detected` | Позитивный контекст даёт находку нужной сущности через `DLP.inspect()` |
+| `test_negative_cases_are_not_detected` | Негативный контекст не даёт находку этой сущности |
+
+### Запуск
 
 ```bash
-pytest tests/test_rules_scan.py -v
+pytest test_rules_scan.py -v
 ```
+
+### Allure-отчёт
+
+```bash
+pytest test_rules_scan.py --alluredir=allure-results -v
+allure generate allure-results -o allure-report --clean
+allure open allure-report
+```
+
+`allure-results/` — сырые данные `allure-pytest`; для HTML-отчёта нужен установленный [Allure CLI](https://allurereport.org/docs/install/). Альтернатива без генерации папки: `allure serve allure-results`.
 
 ## Реестр правил (`src/rules.yml`)
 

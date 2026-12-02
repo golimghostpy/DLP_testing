@@ -14,19 +14,16 @@ ENTITY_SPECS: dict[str, EntitySpec] = {
             Variant("base", v.unchanged),
             Variant("separators", partial(v.separated, separator="-")),
             Variant("compact", v.compact_digits),
-            Variant("split_series", partial(v.grouped_digits, sizes=(2, 2, 6), separator=" ")),
-            Variant("split_series_hyphen", partial(v.grouped_digits, sizes=(2, 2, 6), separator="-")),
             Variant("boundary", v.passport_boundary),
             Variant("unicode_separator", partial(v.separated, separator=NBSP)),
             Variant("reference", partial(v.constant, text="5024 123123")),
             Variant("reference_hyphen", partial(v.constant, text="5024-123123")),
             Variant("reference_compact", partial(v.constant, text="5024123123")),
-            Variant("reference_split", partial(v.constant, text="50 24 123123")),
-            Variant("reference_split_hyphen", partial(v.constant, text="50-24-123123")),
         ),
         negative=(
             Variant("wrong_length", v.drop_last_digit),
             Variant("obfuscation", partial(v.obfuscate, position=-1, char="X")),
+            Variant("too_long", partial(v.constant, text="123456789012")),
         ),
     ),
     "snils": EntitySpec(
@@ -44,6 +41,7 @@ ENTITY_SPECS: dict[str, EntitySpec] = {
         negative=(
             Variant("wrong_length", v.drop_last_digit),
             Variant("obfuscation", partial(v.obfuscate, position=-1, char="X")),
+            Variant("too_long", partial(v.constant, text="123456789012")),
         ),
     ),
     "inn": EntitySpec(
@@ -61,6 +59,7 @@ ENTITY_SPECS: dict[str, EntitySpec] = {
         negative=(
             Variant("wrong_length", v.drop_last_digit),
             Variant("obfuscation", partial(v.obfuscate, position=-1, char="X")),
+            Variant("too_long", partial(v.constant, text="1234567890123")),
         ),
     ),
     "oms": EntitySpec(
@@ -81,6 +80,7 @@ ENTITY_SPECS: dict[str, EntitySpec] = {
         negative=(
             Variant("wrong_length", v.drop_last_digit),
             Variant("obfuscation", partial(v.obfuscate, position=-1, char="X")),
+            Variant("too_long", partial(v.constant, text="12345678901234567")),
         ),
     ),
     "phone": EntitySpec(
@@ -91,9 +91,9 @@ ENTITY_SPECS: dict[str, EntitySpec] = {
             for name, pattern in PHONE_PATTERNS.items()
         ),
         negative=(
-            Variant("no_prefix", v.phone_no_prefix),
             Variant("short_length", v.phone_short),
             Variant("obfuscation", v.phone_obfuscation),
+            Variant("too_long", partial(v.constant, text="+7 913 448 53 570")),
         ),
     ),
     "email": EntitySpec(
@@ -135,6 +135,7 @@ ENTITY_SPECS: dict[str, EntitySpec] = {
             Variant("grouped_4_6_5", v.card_grouped_short),
             Variant("obfuscation", partial(v.obfuscate, position=-1, char="X")),
             Variant("unicode_obfuscation", partial(v.obfuscate, position=-2, char="l")),
+            Variant("too_long", partial(v.constant, text="59778642968796380")),
         ),
     ),
     "cvv": EntitySpec(

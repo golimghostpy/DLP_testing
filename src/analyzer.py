@@ -9,6 +9,10 @@ import yaml
 # Реестр правил хранится рядом с модулем, чтобы путь не зависел от каталога запуска.
 RULES_PATH = Path(__file__).with_name("rules.yml")
 
+# Маркеры задаются на верхнем уровне YAML и подставляются в шаблоны правил.
+MARKER_TOKEN = re.compile(r"\*([A-Za-z_][A-Za-z0-9_]*)|\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
+MARKER_SUFFIX = "_markers"
+
 
 # Rule — описание одного правила из YAML.
 @dataclass(frozen=True)
@@ -55,26 +59,52 @@ class Analyzer:
     @staticmethod
     def load_rules(path: Path = RULES_PATH) -> list[Rule]:
         payload = yaml.safe_load(path.read_text(encoding="utf-8"))
+        # Верхнеуровневые *_markers are просто подставляемые regex-фрагменты.
+        markers = {
+            key: value
+            for key, value in payload.items()
+            if isinstance(key, str) and key.endswith(MARKER_SUFFIX) and isinstance(value, str)
+        } if isinstance(payload, dict) else {}
         entries = payload["rules"] if isinstance(payload, dict) else payload
         rules: list[Rule] = []
         for entry in entries:
+            pattern = Analyzer._expand_markers(entry["pattern"], markers)
             rules.append(
                 Rule(
                     name=entry["name"],
                     category=entry["category"],
                     entity=entry["entity"],
                     description=entry.get("description", ""),
-                    pattern=entry["pattern"],
+                    pattern=pattern,
                 )
             )
         return rules
 
+    @staticmethod
+    def _expand_markers(pattern: str, markers: dict[str, str]) -> str:
+        # Поддерживаются формы *marker и ${marker}; подстановка без раскрытия backslash.
+        def replace(match: re.Match[str]) -> str:
+            name = match.group(1) or match.group(2)
+            if name not in markers:
+                raise ValueError(f"неизвестный маркер {name}")
+            return markers[name]
+
+        return MARKER_TOKEN.sub(replace, pattern)
+
     def scan(self, text: str) -> list[Candidate]:
-        candidates = [
-            Candidate(rule=rule, value=match.group(0), start=match.start(), end=match.end())
-            for rule, regex in self.compiled
-            for match in regex.finditer(text)
-        ]
+        candidates = []
+        for rule, regex in self.compiled:
+            for match in regex.finditer(text):
+                # Поддержка именованной группы value*: границы можно матчить без lookaround.
+                gd = match.groupdict()
+                value_group = next((k for k in gd if k.startswith("value") and gd[k] is not None), None)
+                if value_group is not None:
+                    value = gd[value_group]
+                    start, end = match.span(value_group)
+                else:
+                    value = match.group(0)
+                    start, end = match.start(), match.end()
+                candidates.append(Candidate(rule=rule, value=value, start=start, end=end))
         # Стабильный порядок результатов по позиции в тексте.
         candidates.sort(key=lambda item: (item.start, item.end, item.rule.name))
         return candidates
