@@ -22,15 +22,21 @@ class DLP:
 
     def inspect(self, text: str) -> list[Finding]:
         # Кандидат становится находкой только после успешной валидации.
-        return [
-            Finding(
-                rule=candidate.rule.name,
-                category=candidate.rule.category,
-                entity=candidate.rule.entity,
-                value=candidate.value,
-                start=candidate.start,
-                end=candidate.end,
+        findings: list[Finding] = []
+        for candidate in self.scan(text):
+            validator_name = getattr(
+                candidate.rule, "validator", f"validate_{candidate.rule.name}"
             )
-            for candidate in self.scan(text)
-            if self.validator.validate(candidate.rule.validator, candidate.value)
-        ]
+            if not self.validator.validate(validator_name, candidate.value):
+                continue
+            findings.append(
+                Finding(
+                    rule=candidate.rule.name,
+                    category=candidate.rule.category,
+                    entity=candidate.rule.entity,
+                    value=candidate.value,
+                    start=candidate.start,
+                    end=candidate.end,
+                )
+            )
+        return findings

@@ -38,7 +38,9 @@ def mixed_document(fake: Faker, values: dict[str, str]) -> str:
     )
 
 
-def build_records(seed: int = DEFAULT_SEED) -> dict[tuple[str, str], list[Record]]:
+def build_records(seed: int = DEFAULT_SEED, repeat: int = 1) -> dict[tuple[str, str], list[Record]]:
+    if repeat < 1:
+        raise ValueError("repeat должен быть не меньше 1")
     rng = random.Random(seed)
     fake = Faker("ru_RU")
     fake.seed_instance(seed)
@@ -52,19 +54,28 @@ def build_records(seed: int = DEFAULT_SEED) -> dict[tuple[str, str], list[Record
                     continue
                 variants = spec.positive if polarity == "positive" else spec.negative
                 for variant in variants:
-                    context = BuildContext(rng, fake, entity, spec.base)
-                    value = variant.operation(spec.base(context), context)
-                    items.append(Record(entity, variant.name, value, make_context(context, value)))
+                    for _ in range(repeat):
+                        context = BuildContext(rng, fake, entity, spec.base)
+                        value = variant.operation(spec.base(context), context)
+                        items.append(Record(entity, variant.name, value, make_context(context, value)))
             records[(category, polarity)] = items
 
     for polarity in POLARITIES:
-        values: dict[str, str] = {}
+        candidates: dict[str, list[str]] = {}
         for category in PRIMARY_CATEGORIES:
             for record in records[(category, polarity)]:
-                values.setdefault(record.entity, record.value)
-        document = mixed_document(fake, values)
-        records[("mixed", polarity)] = [
-            Record(entity, "cross_entity", value, document) for entity, value in values.items()
-        ]
+                candidates.setdefault(record.entity, []).append(record.value)
+        mixed_items: list[Record] = []
+        for _ in range(repeat):
+            values = {
+                entity: rng.choice(options)
+                for entity, options in candidates.items()
+            }
+            document = mixed_document(fake, values)
+            mixed_items.extend(
+                Record(entity, "cross_entity", value, document)
+                for entity, value in values.items()
+            )
+        records[("mixed", polarity)] = mixed_items
 
     return records
