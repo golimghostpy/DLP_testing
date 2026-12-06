@@ -40,7 +40,7 @@ ENTITY_SPECS: dict[str, EntitySpec] = {
             Variant(
                 "document_phrase",
                 partial(v.constant, text="5024 123123"),
-                context_template="Документ, удостоверяющий личность — паспорт: {value}",
+                context_template="Документ, удостоверяющий личность - паспорт: {value}",
             ),
         ),
         negative=(
@@ -277,7 +277,7 @@ ENTITY_SPECS: dict[str, EntitySpec] = {
             Variant(
                 "medical_center",
                 partial(v.constant, text="1234567890123456"),
-                context_template="Медицинский центр, счёт {value}",
+                context_template="Медицинский центр, счет {value}",
             ),
         ),
     ),
@@ -418,7 +418,7 @@ ENTITY_SPECS: dict[str, EntitySpec] = {
             Variant(
                 "world_word",
                 partial(v.constant, text="4565 3751 9752 8370"),
-                context_template="Во всём мире действует акция, артикул {value}",
+                context_template="Во всем мире действует акция, артикул {value}",
             ),
             Variant(
                 "japan_word",
@@ -438,7 +438,7 @@ ENTITY_SPECS: dict[str, EntitySpec] = {
             Variant(
                 "peaceful_word",
                 partial(v.constant, text="4276123456789014"),
-                context_template="Мирный договор подписан, счёт {value}",
+                context_template="Мирный договор подписан, счет {value}",
             ),
         ),
     ),

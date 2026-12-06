@@ -25,9 +25,9 @@ dlp = DLP()
 analyzer = dlp.analyzer
 records = build_records(DEFAULT_SEED)
 
-# Запрещённые конструкции: обходные проверки мешают требуемой оптимизации правил.
+# Запрещенные конструкции: обходные проверки мешают требуемой оптимизации правил.
 
-# id параметра сохраняет категорию и сценарий в отчёте pytest.
+# id параметра сохраняет категорию и сценарий в отчете pytest.
 POSITIVE_RECORDS = [
     pytest.param(record, id=f"{category}-{record.entity}-{index}-{record.scenario}")
     for category in PRIMARY_CATEGORIES
@@ -193,7 +193,7 @@ def test_adversarial_case(case: Case) -> None:
 
 
 if __name__ == "__main__":
-    # Позволяет запускать файл напрямую: pytest + allure-results + HTML-отчёт при наличии CLI.
+    # Позволяет запускать файл напрямую: pytest + allure-results + HTML-отчет при наличии CLI.
     import shutil
     import subprocess
     import sys

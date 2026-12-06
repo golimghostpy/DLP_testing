@@ -39,7 +39,7 @@ def main() -> None:
         "--repeat",
         type=int,
         default=DEFAULT_REPEAT,
-        help="сколько раз повторить каждый сценарий (множитель объёма набора)",
+        help="сколько раз повторить каждый сценарий (множитель объема набора)",
     )
     arguments = parser.parse_args()
     summary = generate(arguments.output, arguments.seed, arguments.repeat)

@@ -79,7 +79,7 @@ def _compare(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="evaluation",
-        description="Тестирование инспекции контента DLP и расчёт метрик точности",
+        description="Тестирование инспекции контента DLP и расчет метрик точности",
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
 

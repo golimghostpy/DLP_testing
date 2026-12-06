@@ -15,7 +15,7 @@ from .config import (
 )
 from .specs import ENTITY_SPECS
 
-# Сборка записей: для каждой сущности создаётся контекст со значением.
+# Сборка записей: для каждой сущности создается контекст со значением.
 def make_context(context: BuildContext, value: str, context_template: str | None = None) -> str:
     # Контекст имитирует деловой документ; подстановка делает значение естественным.
     name = context.fake.name()
@@ -37,7 +37,7 @@ def mixed_document(fake: Faker, values: dict[str, str]) -> str:
         f"Паспорт РФ: {values['passport']}. СНИЛС: {values['snils']}. "
         f"ИНН физ. лица: {values['inn']}. Полис ОМС: {values['oms']}. "
         f"Телефон: {values['phone']}. E-mail: {values['email']}. "
-        f"Платёжные данные: карта {values['card']}, код подтверждения {values['cvv']}. "
+        f"Платежные данные: карта {values['card']}, код подтверждения {values['cvv']}. "
         f"Конфигурация: {values['api_key']}, {values['password']}."
     )
 
@@ -57,7 +57,7 @@ def build_records(
 ) -> dict[tuple[str, str], list[Record]]:
     if repeat < 1:
         raise ValueError("repeat должен быть не меньше 1")
-    # Детерминированная генерация: одинаковый seed даёт одинаковый набор.
+    # Детерминированная генерация: одинаковый seed дает одинаковый набор.
     rng = random.Random(seed)
     fake = Faker("ru_RU")
     fake.seed_instance(seed)
@@ -97,7 +97,7 @@ def build_records(
                     )
                     for name, item in ENTITY_SPECS.items()
                 }
-                # Целевая сущность получает своё значение; остальные создают фон cross-entity.
+                # Целевая сущность получает свое значение; остальные создают фон cross-entity.
                 target = values[entity]
                 document = mixed_document(fake, values)
                 mixed_items.append(Record(entity, "cross_entity", target, document))

@@ -66,7 +66,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     arguments = parser.parse_args(argv)
 
-    # Ctrl+C обрабатывается KeyboardInterrupt по умолчанию, SIGTERM — явно.
+    # Ctrl+C обрабатывается KeyboardInterrupt по умолчанию, SIGTERM - явно.
     signal.signal(signal.SIGTERM, _terminate)
     dlp = DLP()
 
@@ -74,7 +74,7 @@ def main(argv: list[str] | None = None) -> int:
         for index, message in iter_messages(sys.stdin):
             emit(index, dlp.inspect(message), arguments.json, sys.stdout)
         if not arguments.stop_on_eof:
-            # После закрытия потока процесс остаётся живым до принудительного завершения.
+            # После закрытия потока процесс остается живым до принудительного завершения.
             print("Поток закрыт; ожидание сигнала завершения", file=sys.stderr, flush=True)
             threading.Event().wait()
     except KeyboardInterrupt:

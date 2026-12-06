@@ -104,7 +104,7 @@ class Validator:
         return self.luhn_valid(digits)
 
 
-# Список допустимых имён используется Analyzer при загрузке реестра правил.
+# Список допустимых имен используется Analyzer при загрузке реестра правил.
 VALIDATOR_NAMES = tuple(
     name for name in dir(Validator) if name.startswith("validate_") and name != "validate"
 )

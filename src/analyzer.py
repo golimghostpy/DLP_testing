@@ -19,7 +19,7 @@ MARKER_SUFFIX = "_markers"
 _RULE_VALIDATOR_DEFAULT = object()
 
 
-# Rule — описание одного правила из YAML.
+# Rule - описание одного правила из YAML.
 @dataclass(frozen=True)
 class Rule:
     name: str
@@ -30,7 +30,7 @@ class Rule:
     validator: str | None = _RULE_VALIDATOR_DEFAULT
 
 
-# Finding — сущность, обнаруженная RegEx-анализатором.
+# Finding - сущность, обнаруженная RegEx-анализатором.
 @dataclass(frozen=True)
 class Finding:
     rule: str
@@ -41,7 +41,7 @@ class Finding:
     end: int
 
 
-# Candidate — структурное совпадение RegEx.
+# Candidate - структурное совпадение RegEx.
 @dataclass(frozen=True)
 class Candidate:
     rule: Rule
