@@ -72,6 +72,7 @@ Operation = Callable[[BuildContext, str], str]
 class Variant:
     name: str
     operation: Operation
+    context_template: str | None = None
 
 
 @dataclass(frozen=True)
