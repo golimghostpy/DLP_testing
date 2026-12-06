@@ -32,6 +32,7 @@ class Observation:
     end: int | None
     evidence: str
     snippet: str
+    declared_value: str | None = None
 
 
 def _status(expected: bool, fired: bool) -> str:
@@ -71,24 +72,70 @@ class Inspector:
         if engine == "pipeline":
             self._pipeline = DLP(Analyzer(self.rules))
             self.validator = self._pipeline.validator
+            self._analyzer = self._pipeline.analyzer
         else:
             self._analyzer = Analyzer(self.rules)
             self.validator = DLP(Analyzer(self.rules)).validator
+        self._compiled = self._analyzer.compiled
+
+    def _full_match(self, text: str, candidate) -> str | None:
+        for rule, regex in self._compiled:
+            if rule.name != candidate.rule.name:
+                continue
+            for match in regex.finditer(text):
+                groups = match.groupdict()
+                names = [
+                    name for name in groups if name.startswith("value") and groups[name] is not None
+                ]
+                if names:
+                    start = min(match.start(name) for name in names)
+                    end = max(match.end(name) for name in names)
+                else:
+                    start, end = match.span()
+                if start == candidate.start and end == candidate.end:
+                    return match.group(0)
+        return None
+
+    def _validator_input(self, text: str, candidate) -> tuple[str, str]:
+        name = getattr(candidate.rule, "validator", f"validate_{candidate.rule.name}")
+        base = name[len("validate_") :] if name.startswith("validate_") else name
+        value = candidate.value
+        full_regex = getattr(self.validator, f"{base}_full", None)
+        if full_regex is not None and full_regex.fullmatch(value) is None:
+            full = self._full_match(text, candidate)
+            if full is not None:
+                value = full
+        return name, value
 
     def inspect(self, text: str) -> list[Finding]:
-        if self.engine == "pipeline":
-            return self._pipeline.inspect(text)
-        return [
-            Finding(
-                rule=candidate.rule.name,
-                category=candidate.rule.category,
-                entity=candidate.rule.entity,
-                value=candidate.value,
-                start=candidate.start,
-                end=candidate.end,
+        if self.engine != "pipeline":
+            return [
+                Finding(
+                    rule=candidate.rule.name,
+                    category=candidate.rule.category,
+                    entity=candidate.rule.entity,
+                    value=candidate.value,
+                    start=candidate.start,
+                    end=candidate.end,
+                )
+                for candidate in self._analyzer.scan(text)
+            ]
+        findings: list[Finding] = []
+        for candidate in self._pipeline.scan(text):
+            name, value = self._validator_input(text, candidate)
+            if not self.validator.validate(name, value):
+                continue
+            findings.append(
+                Finding(
+                    rule=candidate.rule.name,
+                    category=candidate.rule.category,
+                    entity=candidate.rule.entity,
+                    value=candidate.value,
+                    start=candidate.start,
+                    end=candidate.end,
+                )
             )
-            for candidate in self._analyzer.scan(text)
-        ]
+        return findings
 
 
 class Runner:
@@ -123,6 +170,7 @@ class Runner:
                         category=sample.category,
                         record_id=sample.record_id,
                         declared_entity=sample.entity,
+                        declared_value=sample.declared_value,
                         scenario=sample.scenario,
                         rule=rule.name,
                         rule_category=rule.category,

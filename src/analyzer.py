@@ -95,12 +95,16 @@ class Analyzer:
         candidates = []
         for rule, regex in self.compiled:
             for match in regex.finditer(text):
-                # Поддержка именованной группы value*: границы можно матчить без lookaround.
+                # Поддержка именованных групп value*: собираем все части значения,
+                # чтобы составные формы (серия + номер) давали единую сущность.
                 gd = match.groupdict()
-                value_group = next((k for k in gd if k.startswith("value") and gd[k] is not None), None)
-                if value_group is not None:
-                    value = gd[value_group]
-                    start, end = match.span(value_group)
+                value_groups = [
+                    (name, gd[name]) for name in gd if name.startswith("value") and gd[name] is not None
+                ]
+                if value_groups:
+                    value = " ".join(group_value for _, group_value in value_groups)
+                    start = min(match.start(name) for name, _ in value_groups)
+                    end = max(match.end(name) for name, _ in value_groups)
                 else:
                     value = match.group(0)
                     start, end = match.start(), match.end()
