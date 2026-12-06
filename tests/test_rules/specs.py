@@ -40,7 +40,7 @@ ENTITY_SPECS: dict[str, EntitySpec] = {
             Variant(
                 "document_phrase",
                 partial(v.constant, text="5024 123123"),
-                context_template="Документ, удостоверяющий личность — паспорт: {value}",
+                context_template="Документ, удостоверяющий личность - паспорт: {value}",
             ),
         ),
         negative=(
@@ -117,6 +117,16 @@ ENTITY_SPECS: dict[str, EntitySpec] = {
             Variant("obfuscation", partial(v.obfuscate, position=-1, char="X")),
             Variant("too_long", partial(v.constant, text="123456789012")),
             Variant(
+                "invalid_checksum",
+                v.wrong_checksum,
+                context_template="СНИЛС: {value}",
+            ),
+            Variant(
+                "invalid_checksum_compact",
+                v.compose(v.compact_digits, v.wrong_checksum),
+                context_template="СНИЛС: {value}",
+            ),
+            Variant(
                 "compact_without_context",
                 partial(v.constant, text="11223344595"),
                 context_template="Значение: {value}",
@@ -157,12 +167,12 @@ ENTITY_SPECS: dict[str, EntitySpec] = {
             Variant("per_digit", partial(v.constant, text="5 0 0 1 0 0 7 3 2 2 5 9")),
             Variant(
                 "taxpayer_phrase",
-                partial(v.constant, text="235193998716"),
+                partial(v.constant, text="235193998756"),
                 context_template="Идентификационный номер налогоплательщика: {value}",
             ),
             Variant(
                 "taxpayer_word",
-                partial(v.constant, text="235193998716"),
+                partial(v.constant, text="235193998756"),
                 context_template="Налогоплательщик: {value}",
             ),
         ),
@@ -170,6 +180,21 @@ ENTITY_SPECS: dict[str, EntitySpec] = {
             Variant("wrong_length", v.drop_last_digit),
             Variant("obfuscation", partial(v.obfuscate, position=-1, char="X")),
             Variant("too_long", partial(v.constant, text="1234567890123")),
+            Variant(
+                "invalid_checksum",
+                v.wrong_checksum,
+                context_template="ИНН: {value}",
+            ),
+            Variant(
+                "invalid_checksum_compact",
+                v.compose(v.compact_digits, v.wrong_checksum),
+                context_template="ИНН: {value}",
+            ),
+            Variant(
+                "invalid_checksum_reference",
+                partial(v.constant, text="235193998716"),
+                context_template="ИНН: {value}",
+            ),
             Variant(
                 "grouped_without_context",
                 partial(v.constant, text="5060 1482 9494"),
@@ -203,12 +228,12 @@ ENTITY_SPECS: dict[str, EntitySpec] = {
             Variant("reference_old_format", partial(v.constant, text="772195 0097000011")),
             Variant(
                 "medical_phrase",
-                partial(v.constant, text="4396 2410 6493 0044"),
+                partial(v.constant, text="4396 2410 6493 0047"),
                 context_template="Медицинский полис: {value}",
             ),
             Variant(
                 "oms_number_phrase",
-                partial(v.constant, text="4396 2410 6493 0044"),
+                partial(v.constant, text="4396 2410 6493 0047"),
                 context_template="Номер полиса ОМС: {value}",
             ),
         ),
@@ -216,6 +241,19 @@ ENTITY_SPECS: dict[str, EntitySpec] = {
             Variant("wrong_length", v.drop_last_digit),
             Variant("obfuscation", partial(v.obfuscate, position=-1, char="X")),
             Variant("too_long", partial(v.constant, text="12345678901234567")),
+            Variant(
+                "invalid_checksum",
+                v.wrong_checksum,
+                context_template="Полис ОМС: {value}",
+            ),
+            Variant(
+                "invalid_checksum_grouped",
+                v.compose(
+                    partial(v.grouped_digits, sizes=(4, 4, 4, 4), separator=" "),
+                    v.wrong_checksum,
+                ),
+                context_template="Полис ОМС: {value}",
+            ),
             Variant(
                 "compact_without_context",
                 partial(v.constant, text="7721950097000011"),
@@ -239,7 +277,7 @@ ENTITY_SPECS: dict[str, EntitySpec] = {
             Variant(
                 "medical_center",
                 partial(v.constant, text="1234567890123456"),
-                context_template="Медицинский центр, счёт {value}",
+                context_template="Медицинский центр, счет {value}",
             ),
         ),
     ),
@@ -315,22 +353,22 @@ ENTITY_SPECS: dict[str, EntitySpec] = {
             Variant("reference_grouped", partial(v.constant, text="4276 1234 5678 9014")),
             Variant(
                 "mir_context",
-                partial(v.constant, text="4565 3751 9752 8376"),
+                partial(v.constant, text="4565 3751 9752 8370"),
                 context_template="Карта мир: {value}",
             ),
             Variant(
                 "visa_context",
-                partial(v.constant, text="4565 3751 9752 8376"),
+                partial(v.constant, text="4565 3751 9752 8370"),
                 context_template="Visa карта: {value}",
             ),
             Variant(
                 "bank_context",
-                partial(v.constant, text="4565 3751 9752 8376"),
+                partial(v.constant, text="4565 3751 9752 8370"),
                 context_template="Банковская карта: {value}",
             ),
             Variant(
                 "long_context_with_name",
-                partial(v.constant, text="4256 1234 5678 9012"),
+                partial(v.constant, text="4256 1234 5678 9018"),
                 context_template="Ваша кредитная карта готова, инспектор Пупкин Василий: {value}",
             ),
             Variant(
@@ -339,7 +377,7 @@ ENTITY_SPECS: dict[str, EntitySpec] = {
                     v.constant,
                     text=(
                         "пользуйтесь нашими картами, ваш номер "
-                        "4567 4567 4567 4567"
+                        "4567 4567 4567 4565"
                     ),
                 ),
                 context_template="{value}",
@@ -353,6 +391,16 @@ ENTITY_SPECS: dict[str, EntitySpec] = {
             Variant("unicode_obfuscation", partial(v.obfuscate, position=-2, char="l")),
             Variant("too_long", partial(v.constant, text="59778642968796380")),
             Variant(
+                "invalid_checksum",
+                v.wrong_checksum,
+                context_template="Номер карты: {value}",
+            ),
+            Variant(
+                "invalid_checksum_compact",
+                v.compose(v.compact_digits, v.wrong_checksum),
+                context_template="Номер карты: {value}",
+            ),
+            Variant(
                 "no_context_grouped",
                 partial(v.constant, text="4276 1234 5678 9014"),
                 context_template="Значение: {value}",
@@ -364,33 +412,33 @@ ENTITY_SPECS: dict[str, EntitySpec] = {
             ),
             Variant(
                 "oms_context",
-                partial(v.constant, text="4276 1234 5678 9014"),
+                partial(v.constant, text="4276 1234 5678 9015"),
                 context_template="Номер полиса ОМС: {value}",
             ),
             Variant(
                 "world_word",
-                partial(v.constant, text="4565 3751 9752 8376"),
-                context_template="Во всём мире действует акция, артикул {value}",
+                partial(v.constant, text="4565 3751 9752 8370"),
+                context_template="Во всем мире действует акция, артикул {value}",
             ),
             Variant(
                 "japan_word",
-                partial(v.constant, text="4565 3751 9752 8376"),
+                partial(v.constant, text="4565 3751 9752 8370"),
                 context_template="Japan office reference {value}",
             ),
             Variant(
                 "companion_word",
-                partial(v.constant, text="4565 3751 9752 8376"),
+                partial(v.constant, text="4565 3751 9752 8370"),
                 context_template="Companion order {value}",
             ),
             Variant(
                 "visa_application",
-                partial(v.constant, text="4565 3751 9752 8376"),
+                partial(v.constant, text="4565 3751 9752 8370"),
                 context_template="Visa application {value}",
             ),
             Variant(
                 "peaceful_word",
                 partial(v.constant, text="4276123456789014"),
-                context_template="Мирный договор подписан, счёт {value}",
+                context_template="Мирный договор подписан, счет {value}",
             ),
         ),
     ),

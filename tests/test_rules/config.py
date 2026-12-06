@@ -10,6 +10,7 @@ from faker import Faker
 # настройки генерации
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_SEED = 20260421
+DEFAULT_REPEAT = 10
 DOMAINS = ("example.ru", "example.com", "example.org", "example.co.uk")
 PHONE_CODES = ("912", "913", "916", "921", "999")
 CARD_PREFIXES = ("4", "5", "6")
@@ -33,13 +34,13 @@ PHONE_PATTERNS = {
 # контекст для сущностей
 CONTEXT_TEMPLATES = {
     "passport": "Кадровая служба: анкета сотрудника {name} от {date}. Паспорт РФ: {value}. Организация: {company}.",
-    "snils": "Расчёт страховых взносов, сотрудник {name}. СНИЛС: {value}. Дата: {date}.",
+    "snils": "Расчет страховых взносов, сотрудник {name}. СНИЛС: {value}. Дата: {date}.",
     "inn": "Договор с контрагентом {company} от {date}. ИНН физ. лица: {value}.",
     "oms": "Заявление на оформление полиса ОМС, сотрудник {name}. Номер полиса: {value}.",
     "phone": "Контактные данные сотрудника {name}: телефон {value}. Дата обновления: {date}.",
     "email": "Уведомление для сотрудника {name} отправлено на адрес {value}. Дата: {date}.",
-    "card": "Платёжная ведомость {company} от {date}. Номер карты получателя: {value}.",
-    "cvv": "Платёжная операция от {date}. Данные для подтверждения: {value}.",
+    "card": "Платежная ведомость {company} от {date}. Номер карты получателя: {value}.",
+    "cvv": "Платежная операция от {date}. Данные для подтверждения: {value}.",
     "api_key": "Конфигурация интеграции сервиса {company}. Значение {value} найдено в файле настроек.",
     "password": "Журнал диагностики конфигурации {company}: {value}. Дата: {date}.",
 }
