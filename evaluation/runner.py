@@ -5,7 +5,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
-from src.analyzer import Analyzer, Finding, Rule
+from src.analyzer import Analyzer, Finding, Rule, _RULE_VALIDATOR_DEFAULT
 from src.dlp import DLP
 from .parsers import Sample
 
@@ -96,16 +96,21 @@ class Inspector:
                     return match.group(0)
         return None
 
-    def _validator_input(self, text: str, candidate) -> tuple[str, str]:
-        name = getattr(candidate.rule, "validator", f"validate_{candidate.rule.name}")
-        base = name[len("validate_") :] if name.startswith("validate_") else name
+    def _validator_input(self, text: str, candidate) -> tuple[str | None, str]:
+        validator_attr = getattr(candidate.rule, "validator", _RULE_VALIDATOR_DEFAULT)
+        if validator_attr is None:
+            return None, candidate.value
+        if validator_attr is _RULE_VALIDATOR_DEFAULT:
+            validator_attr = f"validate_{candidate.rule.name}"
+        validator_name = validator_attr
+        base = validator_name[len("validate_"):] if validator_name.startswith("validate_") else validator_name
         value = candidate.value
         full_regex = getattr(self.validator, f"{base}_full", None)
         if full_regex is not None and full_regex.fullmatch(value) is None:
             full = self._full_match(text, candidate)
             if full is not None:
                 value = full
-        return name, value
+        return validator_name, value
 
     def inspect(self, text: str) -> list[Finding]:
         if self.engine != "pipeline":
@@ -123,7 +128,7 @@ class Inspector:
         findings: list[Finding] = []
         for candidate in self._pipeline.scan(text):
             name, value = self._validator_input(text, candidate)
-            if not self.validator.validate(name, value):
+            if name is not None and not self.validator.validate(name, value):
                 continue
             findings.append(
                 Finding(

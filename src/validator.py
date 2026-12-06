@@ -2,36 +2,9 @@ from __future__ import annotations
 
 import re
 
-# Полные шаблоны для проверки контекстных сущностей после поиска кандидатов.
-_EMAIL_FULL = re.compile(
-    r"[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,6}",
-    re.IGNORECASE,
-)
-
-_API_KEY_FULL = re.compile(
-    r"(?:sk|pk)_[a-z0-9_\-]{29,}",
-    re.IGNORECASE,
-)
-
-_CVV_FULL = re.compile(
-    r"(?:cvv|cvc|код[ \t]+безопасности)"
-    r"[ \t]*[:=\-]?[ \t]*\d{3}",
-    re.IGNORECASE,
-)
-
-_PASSWORD_FULL = re.compile(
-    r"(?:password|pwd|пароль)"
-    r"[ \t]*[:=][ \t]*[^\s,;\"]{8,}",
-    re.IGNORECASE,
-)
-
 
 # Второй уровень инспекции: математические и контекстные проверки кандидатов.
 class Validator:
-    email_full = _EMAIL_FULL
-    api_key_full = _API_KEY_FULL
-    cvv_full = _CVV_FULL
-    password_full = _PASSWORD_FULL
 
     @staticmethod
     def digits(value: str) -> str:
@@ -115,39 +88,20 @@ class Validator:
 
     def validate_phone(self, value: str) -> bool:
         digits = self.digits(value)
-        if len(digits) != 11:
-            return False
         # Префикс +8 не является корректным, хотя шаблон его и находит.
         if value.startswith("+8"):
             return False
-        return digits[0] in "78"
-
-    def validate_email(self, value: str) -> bool:
-        candidate = value.strip()
-        if candidate.count("@") != 1:
-            return False
-        if candidate.startswith(".") or candidate.endswith("."):
-            return False
-        return self.email_full.fullmatch(candidate) is not None
+        if len(digits) == 11:
+            return digits[0] in "78"
+        if len(digits) == 10:
+            return digits[0] == "9"
+        return False
 
     def validate_card(self, value: str) -> bool:
         digits = self.digits(value)
         if len(digits) != 16 or digits[0] not in "456":
             return False
         return self.luhn_valid(digits)
-
-    def validate_cvv(self, value: str) -> bool:
-        return self.cvv_full.fullmatch(value.strip()) is not None
-
-    def validate_api_key(self, value: str) -> bool:
-        candidate = value.strip()
-        if any(char.isspace() for char in candidate):
-            return False
-        return self.api_key_full.fullmatch(candidate) is not None
-
-    def validate_password(self, value: str) -> bool:
-        match = self.password_full.fullmatch(value.strip())
-        return match is not None
 
 
 # Список допустимых имён используется Analyzer при загрузке реестра правил.

@@ -60,6 +60,7 @@ rules:
     entity: "Адрес электронной почты"
     description: "Локальная часть + @ + домен + зона (2-6 букв). Символ @ является уникальным маркером."
     pattern: '\b[a-z0-9._%+\-]+@[a-z0-9\-]+(?:\.[a-z0-9\-]+)*\.[a-z]{2,6}\b'
+    validator: null
 
   - name: card
     category: payment
@@ -72,15 +73,18 @@ rules:
     entity: "CVV/CVC-код"
     description: "3 цифры строго в контексте маркеров. Без маркера не матчится."
     pattern: '\b(?:cvv2?|cvc2?|cvc2?-код|cvv2?-код|код[ \t]+безопасности|кода[ \t]+безопасности|коду[ \t]+безопасности|кодом[ \t]+безопасности|коде[ \t]+безопасности)[ \t]*[:=\-]?[ \t]*(?P<value>\d{3})(?![ \t\-\u00a0]*\d)\b'
+    validator: null
 
   - name: api_key
     category: credentials
     entity: "API-ключ"
     description: "Префикс sk_ или pk_ + не менее 29 символов (итого от 32). Префикс является уникальным маркером."
     pattern: '\b(?:sk|pk)_[a-z0-9_\-]{29,}\b'
+    validator: null
 
   - name: password
     category: credentials
     entity: "Пароль в открытом виде"
     description: "Маркер + разделитель (:=) + значение от 8 символов, кроме документационных заглушек."
     pattern: '\b(?:password|pwd|пароль|пароля|паролю|паролем|пароле|пароли|паролей|паролям|паролями|паролях|pswd)[ \t]*[:=-][ \t]*(?!(?:required|changeme|example|your|placeholder|password|ваш|обязательн|пример|заполнит)\w*\b)(?!\$\{)(?![<{])(?P<value>[^\s,;."]{8,})'
+    validator: null

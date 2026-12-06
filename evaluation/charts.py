@@ -48,21 +48,21 @@ def _overall_chart(plt, prefix: Path, overall: dict[str, object]) -> Path:
         [value - width / 2 for value in positions],
         before,
         width,
-        label="Before validation",
+        label="До валидации",
         color="#d9534f",
     )
     second = axis.bar(
         [value + width / 2 for value in positions],
         after,
         width,
-        label="After validation",
+        label="После валидации",
         color="#5cb85c",
     )
     axis.set_xticks(positions)
     axis.set_xticklabels(labels)
     axis.set_ylim(0, 1.05)
-    axis.set_ylabel("Value")
-    axis.set_title("Overall metrics: before vs after validation")
+    axis.set_ylabel("Значение")
+    axis.set_title("Интегральные метрики: до vs после валидации")
     axis.legend()
     axis.grid(axis="y", alpha=0.3)
     _label_bars(axis, first)
@@ -83,21 +83,21 @@ def _f1_by_rule_chart(plt, prefix: Path, rules: list[dict[str, object]]) -> Path
         [value - width / 2 for value in positions],
         before,
         width,
-        label="Before validation",
+        label="До валидации",
         color="#d9534f",
     )
     second = axis.bar(
         [value + width / 2 for value in positions],
         after,
         width,
-        label="After validation",
+        label="После валидации",
         color="#5cb85c",
     )
     axis.set_xticks(positions)
     axis.set_xticklabels(labels, rotation=30, ha="right")
     axis.set_ylim(0, 1.05)
     axis.set_ylabel("F1")
-    axis.set_title("F1 score by rule: before vs after validation")
+    axis.set_title("F1-мера по правилам: до vs после валидации")
     axis.legend()
     axis.grid(axis="y", alpha=0.3)
     _label_bars(axis, first)
@@ -118,20 +118,20 @@ def _fp_by_rule_chart(plt, prefix: Path, rules: list[dict[str, object]]) -> Path
         [value - width / 2 for value in positions],
         before,
         width,
-        label="Before validation",
+        label="До валидации",
         color="#d9534f",
     )
     second = axis.bar(
         [value + width / 2 for value in positions],
         after,
         width,
-        label="After validation",
+        label="После валидации",
         color="#5cb85c",
     )
     axis.set_xticks(positions)
     axis.set_xticklabels(labels, rotation=30, ha="right")
-    axis.set_ylabel("False positives")
-    axis.set_title("False positives by rule: before vs after validation")
+    axis.set_ylabel("FP")
+    axis.set_title("Ложные срабатывания по правилам: до vs после валидации")
     axis.legend()
     axis.grid(axis="y", alpha=0.3)
     _label_bars(axis, first)

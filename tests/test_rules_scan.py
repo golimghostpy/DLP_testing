@@ -14,7 +14,9 @@ if str(ROOT) not in sys.path:
 
 from src.analyzer import Analyzer
 from src.dlp import DLP
+from src.validator import Validator
 from tests.test_rules.adversarial import Case, build_cases
+from tests.test_rules.checksums import inn_check_digits, oms_check_digit
 from tests.test_rules.config import DEFAULT_SEED, PRIMARY_CATEGORIES, Record
 from tests.test_rules.dataset import build_records
 
@@ -64,6 +66,84 @@ def test_rules_are_compiled_and_safe() -> None:
         normalized = re.sub(r"\?P<[^>]+>", "", rule.pattern)
         assert normalized == normalized.lower(), (rule.name, rule.pattern)
         assert regex.flags & re.IGNORECASE, rule.name
+
+
+OMS_CONTROL_BASES = (
+    "772195009700001",
+    "439624106493004",
+    "403975422469996",
+    "311578156781595",
+    "000000000000000",
+    "123456789012345",
+)
+
+
+def _oms_control_reference(base15: str) -> str:
+    odd = "".join(base15[index] for index in range(0, 15, 2))[::-1]
+    even = "".join(base15[index] for index in range(1, 15, 2))[::-1]
+    total = sum(int(char) for char in even + str(int(odd) * 2))
+    return str((10 - total % 10) % 10)
+
+
+@allure.epic("DLP")
+@allure.feature("RegEx analyzer")
+@allure.story("Checksum algorithms")
+@pytest.mark.parametrize("base15", OMS_CONTROL_BASES)
+def test_oms_control_matches_reference(base15: str) -> None:
+    expected = _oms_control_reference(base15)
+    assert Validator.oms_control(base15) == expected
+    assert oms_check_digit(base15) == expected
+    assert Validator().validate_oms(base15 + expected)
+    assert not Validator().validate_oms(base15 + str((int(expected) + 1) % 10))
+
+
+INN_CONTROL_BASES = (
+    "5001007322",
+    "2351939987",
+    "5060148294",
+    "7777924523",
+    "0000000000",
+)
+
+
+def _inn_control_reference(base10: str) -> tuple[str, str]:
+    first_weights = (7, 2, 4, 10, 3, 5, 9, 4, 6, 8)
+    second_weights = (3, 7, 2, 4, 10, 3, 5, 9, 4, 6, 8)
+    first = sum(int(char) * weight for char, weight in zip(base10, first_weights)) % 11
+    if first == 10:
+        first = 0
+    second = sum(
+        int(char) * weight for char, weight in zip(base10 + str(first), second_weights)
+    ) % 11
+    if second == 10:
+        second = 0
+    return str(first), str(second)
+
+
+@allure.epic("DLP")
+@allure.feature("RegEx analyzer")
+@allure.story("Checksum algorithms")
+@pytest.mark.parametrize("base10", INN_CONTROL_BASES)
+def test_inn_controls_match_reference(base10: str) -> None:
+    expected = _inn_control_reference(base10)
+    assert Validator.inn_controls(base10) == expected
+    assert inn_check_digits(base10) == "".join(expected)
+    value = base10 + "".join(expected)
+    assert Validator().validate_inn(value)
+    assert not Validator().validate_inn(
+        base10 + str((int(expected[0]) + 1) % 10) + expected[1]
+    )
+    assert not Validator().validate_inn(
+        base10 + expected[0] + str((int(expected[1]) + 1) % 10)
+    )
+
+
+@allure.epic("DLP")
+@allure.feature("RegEx analyzer")
+@allure.story("Checksum algorithms")
+@pytest.mark.parametrize("value", ("235193998716", "506014829494"))
+def test_invalid_inn_checksums_are_rejected(value: str) -> None:
+    assert not Validator().validate_inn(value)
 
 
 @allure.epic("DLP")

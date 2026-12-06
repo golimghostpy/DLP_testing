@@ -10,6 +10,7 @@ from faker import Faker
 # настройки генерации
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_SEED = 20260421
+DEFAULT_REPEAT = 10
 DOMAINS = ("example.ru", "example.com", "example.org", "example.co.uk")
 PHONE_CODES = ("912", "913", "916", "921", "999")
 CARD_PREFIXES = ("4", "5", "6")

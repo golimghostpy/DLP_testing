@@ -14,6 +14,11 @@ MARKER_TOKEN = re.compile(r"\*([A-Za-z_][A-Za-z0-9_]*)|\$\{([A-Za-z_][A-Za-z0-9_
 MARKER_SUFFIX = "_markers"
 
 
+# Sentinel: правило использует валидатор по умолчанию (validate_<name>).
+# None означает явное отсутствие валидации.
+_RULE_VALIDATOR_DEFAULT = object()
+
+
 # Rule — описание одного правила из YAML.
 @dataclass(frozen=True)
 class Rule:
@@ -22,6 +27,7 @@ class Rule:
     entity: str
     description: str
     pattern: str
+    validator: str | None = _RULE_VALIDATOR_DEFAULT
 
 
 # Finding — сущность, обнаруженная RegEx-анализатором.
@@ -69,6 +75,10 @@ class Analyzer:
         rules: list[Rule] = []
         for entry in entries:
             pattern = Analyzer._expand_markers(entry["pattern"], markers)
+            # validator: null → None (без валидации); отсутствие поля → _RULE_VALIDATOR_DEFAULT.
+            validator = (
+                None if "validator" in entry else _RULE_VALIDATOR_DEFAULT
+            )
             rules.append(
                 Rule(
                     name=entry["name"],
@@ -76,6 +86,7 @@ class Analyzer:
                     entity=entry["entity"],
                     description=entry.get("description", ""),
                     pattern=pattern,
+                    validator=validator,
                 )
             )
         return rules

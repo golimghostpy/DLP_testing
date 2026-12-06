@@ -6,6 +6,7 @@ from faker import Faker
 
 from .config import (
     CONTEXT_TEMPLATES,
+    DEFAULT_REPEAT,
     DEFAULT_SEED,
     POLARITIES,
     PRIMARY_CATEGORIES,
@@ -50,7 +51,12 @@ def _pick_mixed_value(context: BuildContext, spec, polarity: str) -> str:
     return variant.operation(spec.base(context), context)
 
 
-def build_records(seed: int = DEFAULT_SEED) -> dict[tuple[str, str], list[Record]]:
+def build_records(
+    seed: int = DEFAULT_SEED,
+    repeat: int = DEFAULT_REPEAT,
+) -> dict[tuple[str, str], list[Record]]:
+    if repeat < 1:
+        raise ValueError("repeat должен быть не меньше 1")
     # Детерминированная генерация: одинаковый seed даёт одинаковый набор.
     rng = random.Random(seed)
     fake = Faker("ru_RU")
@@ -66,31 +72,35 @@ def build_records(seed: int = DEFAULT_SEED) -> dict[tuple[str, str], list[Record
                     continue
                 variants = spec.positive if polarity == "positive" else spec.negative
                 for variant in variants:
-                    context = BuildContext(rng, fake, entity, spec.base)
-                    value = variant.operation(spec.base(context), context)
-                    items.append(
-                        Record(
-                            entity,
-                            variant.name,
-                            value,
-                            make_context(context, value, variant.context_template),
+                    for _ in range(repeat):
+                        context = BuildContext(rng, fake, entity, spec.base)
+                        value = variant.operation(spec.base(context), context)
+                        items.append(
+                            Record(
+                                entity,
+                                variant.name,
+                                value,
+                                make_context(context, value, variant.context_template),
+                            )
                         )
-                    )
             records[(category, polarity)] = items
 
     # Mixed-набор: отдельный документ на сущность, чтобы строки не дублировались.
     for polarity in POLARITIES:
         mixed_items: list[Record] = []
-        for entity, spec in ENTITY_SPECS.items():
-            context = BuildContext(rng, fake, entity, spec.base)
-            values = {
-                name: _pick_mixed_value(BuildContext(rng, fake, name, item.base), item, polarity)
-                for name, item in ENTITY_SPECS.items()
-            }
-            # Целевая сущность получает своё значение; остальные создают фон cross-entity.
-            target = values[entity]
-            document = mixed_document(fake, values)
-            mixed_items.append(Record(entity, "cross_entity", target, document))
+        for _ in range(repeat):
+            for entity, spec in ENTITY_SPECS.items():
+                context = BuildContext(rng, fake, entity, spec.base)
+                values = {
+                    name: _pick_mixed_value(
+                        BuildContext(rng, fake, name, item.base), item, polarity
+                    )
+                    for name, item in ENTITY_SPECS.items()
+                }
+                # Целевая сущность получает своё значение; остальные создают фон cross-entity.
+                target = values[entity]
+                document = mixed_document(fake, values)
+                mixed_items.append(Record(entity, "cross_entity", target, document))
         records[("mixed", polarity)] = mixed_items
 
     return records
